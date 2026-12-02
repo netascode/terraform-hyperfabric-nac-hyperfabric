@@ -1,0 +1,125 @@
+---
+hyperfabric: include('hyperfabric', required=False)
+defaults: any(required=False)
+---
+hyperfabric:
+  fabrics: list(include('fabrics'), required=False, primary_key='name')
+  users: list(include('users'), required=False, primary_key='email')
+
+fabrics:
+  name: str()
+  topology: enum('MESH', 'SPINE_LEAF', required=False)
+  description: str(required=False)
+  address: str(required=False)
+  city: str(required=False)
+  country: str(required=False)
+  location: str(required=False)
+  labels: list(str(), required=False)
+  annotations: map(key=str(), required=False)
+  nodes: list(include('fabrics_nodes'), required=False, primary_key='name', ref_name='node')
+  connections: list(include('fabrics_connections'), required=False, primary_key='local_node,local_port,remote_node,remote_port')
+  vrfs: list(include('fabrics_vrfs'), required=False, primary_key='name', unique='vni', ref_name='vrf')
+  vnis: list(include('fabrics_vnis'), required=False, primary_key='name', unique='vni')
+
+fabrics_nodes:
+  name: str()
+  model: enum('HF6100-32D', 'HF6100-60L4D')
+  roles: list(enum('LEAF', 'SPINE'))
+  description: str(required=False)
+  serial_number: str(required=False)
+  location: str(required=False)
+  labels: list(str(), required=False)
+  annotations: map(key=str(), required=False)
+  management_port: include('fabrics_nodes_management_port', required=False)
+  loopbacks: list(include('fabrics_nodes_loopbacks'), required=False, primary_key='name')
+  ports: list(include('fabrics_nodes_ports'), required=False, primary_key='name')
+
+fabrics_nodes_management_port:
+  name: str(required=False)
+  description: str(required=False)
+  cloud_urls: list(str(), required=False)
+  ipv4_address: ip(version=4, type='interface', required=False)
+  ipv4_gateway: ip(version=4, type='address', required=False)
+  ipv6_address: ip(version=6, type='interface', required=False)
+  ipv6_gateway: ip(version=6, type='address', required=False)
+  dns_addresses: list(ip(type='address'), required=False)
+  ntp_addresses: list(ip(type='address'), required=False)
+  no_proxy: list(str(), required=False)
+  proxy_address: str(required=False)
+  proxy_username: str(required=False)
+  proxy_password: str(required=False)
+
+fabrics_nodes_loopbacks:
+  name: str()
+  ipv4_address: ip(version=4, type='address', required=False)
+  ipv6_address: ip(version=6, type='address', required=False)
+  description: str(required=False)
+  vrf: str(required=False, ref='vrf')
+  labels: list(str(), required=False)
+  annotations: map(key=str(), required=False)
+
+fabrics_nodes_ports:
+  name: str()
+  roles: list(enum('UNUSED_PORT', 'FABRIC_PORT', 'HOST_PORT', 'ROUTED_PORT'))
+  description: str(required=False)
+  enabled: bool(required=False)
+  ipv4_addresses: list(ip(version=4, type='interface'), required=False)
+  ipv6_addresses: list(ip(version=6, type='interface'), required=False)
+  prevent_forwarding: bool(required=False)
+  vrf: str(required=False, ref='vrf')
+  labels: list(str(), required=False)
+  annotations: map(key=str(), required=False)
+  sub_interfaces: list(include('fabrics_nodes_ports_sub_interfaces'), required=False, primary_key='id')
+
+fabrics_nodes_ports_sub_interfaces:
+  id: int()
+  description: str(required=False)
+  enabled: bool(required=False)
+  ipv4_addresses: list(ip(version=4, type='interface'), required=False)
+  ipv6_addresses: list(ip(version=6, type='interface'), required=False)
+  vlan_id: int(min=1, max=4094, required=False)
+  vrf: str(required=False, ref='vrf')
+  labels: list(str(), required=False)
+  annotations: map(key=str(), required=False)
+
+fabrics_connections:
+  local_node: str(ref='node')
+  local_port: str()
+  remote_node: str(ref='node')
+  remote_port: str()
+  description: str(required=False)
+  pluggable: str(required=False)
+
+fabrics_vrfs:
+  name: str()
+  description: str(required=False)
+  asn: int(required=False)
+  vni: int(required=False)
+  labels: list(str(), required=False)
+  annotations: map(key=str(), required=False)
+
+fabrics_vnis:
+  name: str()
+  description: str(required=False)
+  vni: int(required=False)
+  vrf: str(required=False, ref='vrf')
+  svi: include('fabrics_vnis_svi', required=False)
+  members: list(include('fabrics_vnis_members'), required=False)
+
+fabrics_vnis_svi:
+  enabled: bool(required=False)
+  ipv4_addresses: list(ip(version=4, type='interface'), required=False)
+  ipv6_addresses: list(ip(version=6, type='interface'), required=False)
+
+fabrics_vnis_members:
+  node: str(required=False, ref='node')
+  nodes: list(str(ref='node'), required=False)
+  port: str(required=False)
+  ports: list(str(), required=False)
+  vlan_id: int(min=2, max=3600, required=False)
+
+users:
+  email: str()
+  enabled: bool(required=False)
+  role: enum('ADMIN', 'READ_WRITE', 'READ_ONLY')
+  labels: list(str(), required=False)
