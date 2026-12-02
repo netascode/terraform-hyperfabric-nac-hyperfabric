@@ -164,12 +164,12 @@ locals {
       for node in try(fabric.nodes, []) : [
         for loopback in try(node.loopbacks, []) : {
           key          = format("%s/%s/%s", fabric.name, node.name, loopback.name)
-          node_id      = hyperfabric_node.node[node.name].node_id
+          node_id      = hyperfabric_node.node[format("%s/%s", fabric.name, node.name)].node_id
           name         = loopback.name
           description  = try(loopback.description, local.defaults.hyperfabric.fabrics.nodes.loopbacks.description, null)
           ipv4_address = try(loopback.ipv4_address, local.defaults.hyperfabric.fabrics.nodes.loopbacks.ipv4_address, null)
           ipv6_address = try(loopback.ipv6_address, local.defaults.hyperfabric.fabrics.nodes.loopbacks.ipv6_address, null)
-          vrf_id       = try(hyperfabric_vrf.vrf[loopback.vrf].vrf_id, null)
+          vrf_id       = try(loopback.vrf, null) != null ? hyperfabric_vrf.vrf[format("%s/%s", fabric.name, loopback.vrf)].vrf_id : null
           labels       = try(loopback.labels, local.defaults.hyperfabric.fabrics.nodes.loopbacks.labels, null)
           annotations = [for key, value in try(loopback.annotations, {}) : {
             name  = key
@@ -200,7 +200,7 @@ locals {
       for node in try(fabric.nodes, []) : [
         for port in try(node.ports, []) : {
           key                = format("%s/%s/%s", fabric.name, node.name, port.name)
-          node_id            = hyperfabric_node.node[node.name].node_id
+          node_id            = hyperfabric_node.node[format("%s/%s", fabric.name, node.name)].node_id
           name               = port.name
           roles              = try(port.roles, local.defaults.hyperfabric.fabrics.nodes.ports.roles, null)
           description        = try(port.description, local.defaults.hyperfabric.fabrics.nodes.ports.description, null)
@@ -208,7 +208,7 @@ locals {
           ipv4_addresses     = try(port.ipv4_addresses, local.defaults.hyperfabric.fabrics.nodes.ports.ipv4_addresses, null)
           ipv6_addresses     = try(port.ipv6_addresses, local.defaults.hyperfabric.fabrics.nodes.ports.ipv6_addresses, null)
           prevent_forwarding = try(port.prevent_forwarding, local.defaults.hyperfabric.fabrics.nodes.ports.prevent_forwarding, null)
-          vrf_id             = try(hyperfabric_vrf.vrf[port.vrf].vrf_id, null)
+          vrf_id             = try(port.vrf, null) != null ? hyperfabric_vrf.vrf[format("%s/%s", fabric.name, port.vrf)].vrf_id : null
           labels             = try(port.labels, local.defaults.hyperfabric.fabrics.nodes.ports.labels, null)
           annotations = [for key, value in try(port.annotations, {}) : {
             name  = key
@@ -243,14 +243,14 @@ locals {
         for port in try(node.ports, []) : [
           for sub in try(port.sub_interfaces, []) : {
             key            = format("%s/%s/%s/%s", fabric.name, node.name, port.name, sub.id)
-            node_id        = hyperfabric_node.node[node.name].node_id
+            node_id        = hyperfabric_node.node[format("%s/%s", fabric.name, node.name)].node_id
             name           = "${port.name}.${sub.id}"
             description    = try(sub.description, local.defaults.hyperfabric.fabrics.nodes.ports.sub_interfaces.description, null)
             enabled        = try(sub.enabled, local.defaults.hyperfabric.fabrics.nodes.ports.sub_interfaces.enabled, null)
             ipv4_addresses = try(sub.ipv4_addresses, local.defaults.hyperfabric.fabrics.nodes.ports.sub_interfaces.ipv4_addresses, null)
             ipv6_addresses = try(sub.ipv6_addresses, local.defaults.hyperfabric.fabrics.nodes.ports.sub_interfaces.ipv6_addresses, null)
             vlan_id        = try(sub.vlan_id, local.defaults.hyperfabric.fabrics.nodes.ports.sub_interfaces.vlan_id, null)
-            vrf_id         = try(hyperfabric_vrf.vrf[sub.vrf].vrf_id, null)
+            vrf_id         = try(sub.vrf, null) != null ? hyperfabric_vrf.vrf[format("%s/%s", fabric.name, sub.vrf)].vrf_id : null
             labels         = try(sub.labels, local.defaults.hyperfabric.fabrics.nodes.ports.sub_interfaces.labels, null)
             annotations = [for key, value in try(sub.annotations, {}) : {
               name  = key
@@ -287,7 +287,7 @@ locals {
         name        = vni.name
         description = try(vni.description, local.defaults.hyperfabric.fabrics.vnis.description, null)
         vni         = try(vni.vni, local.defaults.hyperfabric.fabrics.vnis.vni, null)
-        vrf_id      = try(hyperfabric_vrf.vrf[vni.vrf].vrf_id, null)
+        vrf_id      = try(vni.vrf, null) != null ? hyperfabric_vrf.vrf[format("%s/%s", fabric.name, vni.vrf)].vrf_id : null
         svi = {
           ipv4_addresses = try(vni.svi.ipv4_addresses, local.defaults.hyperfabric.fabrics.vnis.svi.ipv4_addresses, null)
           ipv6_addresses = try(vni.svi.ipv6_addresses, local.defaults.hyperfabric.fabrics.vnis.svi.ipv6_addresses, null)
@@ -308,7 +308,7 @@ locals {
           [
             for member in try(vni.members, []) : [
               for node in try(member.nodes, []) : {
-                node_id   = hyperfabric_node.node[format("%s/%s", fabric.name, node)].id
+                node_id   = hyperfabric_node.node[format("%s/%s", fabric.name, node)].node_id
                 port_name = try(member.port, "*")
                 vlan_id   = try(member.vlan_id, null)
               }
@@ -317,7 +317,7 @@ locals {
           [
             for member in try(vni.members, []) : [
               for port in try(member.ports, []) : {
-                node_id   = try(hyperfabric_node.node[format("%s/%s", fabric.name, member.node)].node_id, "*")
+                node_id   = try(member.node, null) != null ? hyperfabric_node.node[format("%s/%s", fabric.name, member.node)].node_id : "*"
                 port_name = port
                 vlan_id   = try(member.vlan_id, null)
               }
@@ -325,7 +325,7 @@ locals {
           ],
           [
             for member in try(vni.members, []) : {
-              node_id   = try(hyperfabric_node.node[format("%s/%s", fabric.name, member.node)].node_id, "*")
+              node_id   = try(member.node, null) != null ? hyperfabric_node.node[format("%s/%s", fabric.name, member.node)].node_id : "*"
               port_name = try(member.port, "*")
               vlan_id   = try(member.vlan_id, null)
             } if try(member.nodes, null) == null && try(member.ports, null) == null
